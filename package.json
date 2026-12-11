@@ -1,0 +1,59 @@
+{
+  "name": "@semsig13-tech/quartz-ai-chat-widget",
+  "version": "1.0.0",
+  "description": "Quartz 5 component that mounts the Yandex AI Studio chat widget on every page and keeps it working with SPA navigation.",
+  "type": "module",
+  "license": "MIT",
+  "author": "semsig13-tech",
+  "homepage": "https://github.com/semsig13-tech/quartz-ai-chat-widget",
+  "repository": { "type": "git", "url": "https://github.com/semsig13-tech/quartz-ai-chat-widget" },
+  "keywords": ["quartz", "quartz-plugin", "chat", "widget", "yandex-ai-studio", "component"],
+  "files": ["dist", "README.md", "LICENSE"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./components": { "types": "./dist/components/index.d.ts", "import": "./dist/components/index.js" },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "scripts": { "build": "tsup", "typecheck": "tsc --noEmit", "check": "npm run typecheck && npm run build", "test": "node test/e2e.mjs" },
+  "peerDependencies": { "preact": "^10.0.0" },
+  "dependencies": { "@quartz-community/types": "^1.0.0" },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "preact": "^10.28.2",
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": { "node": ">=20", "npm": ">=10" },
+  "quartz": {
+    "name": "ai-chat-widget",
+    "displayName": "AI Chat Widget (Yandex AI Studio)",
+    "category": "component",
+    "version": "1.0.0",
+    "quartzVersion": ">=5.0.0",
+    "dependencies": [],
+    "defaultOrder": 6,
+    "defaultEnabled": true,
+    "defaultOptions": {
+      "enabled": true,
+      "channelId": "",
+      "excludeSlugs": []
+    },
+    "components": {
+      "AiChatWidget": {
+        "displayName": "AI Chat Widget",
+        "defaultPosition": "header",
+        "defaultPriority": 2
+      }
+    },
+    "optionSchema": {
+      "enabled": { "type": "boolean" },
+      "channelId": { "type": "string" },
+      "scriptUrl": { "type": "string" },
+      "excludeSlugs": { "type": "array" },
+      "config": { "type": "object" }
+    }
+  }
+}
