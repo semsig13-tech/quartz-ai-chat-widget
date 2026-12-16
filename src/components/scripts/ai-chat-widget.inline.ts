@@ -69,7 +69,12 @@
     configScript.src = url.toString();
     configScript.async = false;
     configScript.dataset.tdocAiChatConfig = "";
-    configScript.addEventListener("load", loadWidgetLoader, { once: true });
+    configScript.addEventListener("load", () => {
+      if (!w.AiStudioChatWidgetConfig?.channelId) {
+        console.warn("[ai-chat-widget] пользовательская конфигурация загружена, но channelId не задан");
+      }
+      loadWidgetLoader();
+    }, { once: true });
     configScript.addEventListener("error", () => {
       console.warn("[ai-chat-widget] не удалось загрузить пользовательскую конфигурацию:", url.toString());
     }, { once: true });
@@ -103,7 +108,7 @@
     mount();
   };
   document.addEventListener("nav", onNav);
-  if (document.readyState !== "loading") {
-    window.setTimeout(() => { if (first) onNav(); }, 0);
-  }
+  // afterDOMLoaded выполняется при первичной загрузке; не полагаемся на nav,
+  // который мог произойти до регистрации обработчика.
+  onNav();
 })();
