@@ -49,7 +49,7 @@ export default ((opts?: AiChatWidgetOptions) => {
 
   const AiChatWidget: QuartzComponent = (_props: QuartzComponentProps) => null;
   AiChatWidget.afterDOMLoaded = options.enabled
-    ? `window.__TDOC_AI_CHAT_OPTIONS__ = ${toSafeJson(options)};\\n${script}`
+    ? `window.__TDOC_AI_CHAT_OPTIONS__ = ${toSafeJson(options)};\n${script}`
     : "";
   return AiChatWidget;
 }) satisfies QuartzComponentConstructor<AiChatWidgetOptions>;
