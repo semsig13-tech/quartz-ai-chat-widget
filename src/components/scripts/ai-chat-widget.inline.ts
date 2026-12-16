@@ -1,21 +1,19 @@
 /**
- * Подключает виджет Yandex AI Studio и сохраняет его при SPA-переходах Quartz.
- *
- * Проблема: Quartz при переходе между страницами сравнивает <body> со страницей, пришедшей с сервера,
- * и удаляет всё, чего в ней нет, — в том числе кнопку и окно чата, которые создал загрузчик.
- * Решение: после каждого перехода пересоздаём виджет через его API (destroy → mount).
- * Если у загрузчика нет такого API, скрипт подключается заново.
+ * Подключает Yandex AI Studio и сохраняет виджет при SPA-переходах Quartz.
+ * В custom-режиме сначала загружается отдельный JS-файл с AiStudioChatWidgetConfig,
+ * затем стандартный загрузчик Яндекса без query-параметра channel-id.
  */
 (() => {
   type Options = {
     enabled: boolean;
+    mode: "default" | "custom";
     channelId: string;
     scriptUrl: string;
+    customConfigUrl: string;
     excludeSlugs: string[];
     config: Record<string, unknown>;
   };
   type WidgetApi = { mount?: () => void; destroy?: () => void };
-
   const w = window as unknown as {
     __TDOC_AI_CHAT_OPTIONS__?: Options;
     __tdocAiChat?: { started: boolean; ready: boolean; mounted: boolean };
@@ -23,63 +21,72 @@
     AiStudioChatWidgetConfig?: Record<string, unknown>;
   };
   const opts = w.__TDOC_AI_CHAT_OPTIONS__;
-  if (!opts || !opts.enabled || !opts.channelId) return;
-
-  // Скрипт выполняется один раз, но защищаемся от повторного подключения.
+  if (!opts?.enabled) return;
   const state = (w.__tdocAiChat ??= { started: false, ready: false, mounted: false });
   if (state.started) return;
   state.started = true;
 
   const currentSlug = (): string => {
     const fromBody = document.body?.dataset?.slug;
-    if (fromBody) return fromBody;
-    return decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, "");
+    return fromBody || decodeURIComponent(location.pathname).replace(/^\\/+|\\/+$/g, "");
   };
-  const isExcluded = (): boolean => {
-    const slug = currentSlug();
-    return opts.excludeSlugs.some((p) => p && (slug === p || slug.startsWith(p)));
-  };
+  const isExcluded = (): boolean =>
+    opts.excludeSlugs.some((p) => p && (currentSlug() === p || currentSlug().startsWith(p)));
   const api = (): WidgetApi | undefined => w.AiStudioChatWidget;
+  let loaderScript: HTMLScriptElement | null = null;
+  let configScript: HTMLScriptElement | null = null;
 
-  let scriptEl: HTMLScriptElement | null = null;
-
-  const injectScript = (): void => {
-    if (scriptEl) return;
-    w.AiStudioChatWidgetConfig = { ...(w.AiStudioChatWidgetConfig ?? {}), ...opts.config };
+  const loadWidgetLoader = (): void => {
+    if (loaderScript) return;
+    if (opts.mode === "default") {
+      w.AiStudioChatWidgetConfig = { ...(w.AiStudioChatWidgetConfig ?? {}), ...opts.config };
+    }
     const url = new URL(opts.scriptUrl, location.href);
-    url.searchParams.set("channel-id", opts.channelId);
-    scriptEl = document.createElement("script");
-    scriptEl.src = url.toString();
-    scriptEl.async = true;
-    scriptEl.dataset.tdocAiChat = "";
-    scriptEl.addEventListener("load", () => {
+    if (opts.mode === "default") url.searchParams.set("channel-id", opts.channelId);
+    loaderScript = document.createElement("script");
+    loaderScript.src = url.toString();
+    loaderScript.async = true;
+    loaderScript.dataset.tdocAiChat = "";
+    loaderScript.addEventListener("load", () => {
       state.ready = true;
-      state.mounted = true; // загрузчик монтирует виджет сам
-      // Могли успеть перейти на страницу, где виджет не нужен.
+      state.mounted = true;
       if (isExcluded()) unmount();
     });
-    document.head.appendChild(scriptEl);
+    loaderScript.addEventListener("error", () => {
+      console.warn("[ai-chat-widget] не удалось загрузить загрузчик Yandex AI Studio");
+    });
+    document.head.appendChild(loaderScript);
+  };
+
+  const injectScript = (): void => {
+    if (opts.mode !== "custom") {
+      loadWidgetLoader();
+      return;
+    }
+    if (configScript || loaderScript) return;
+    const url = new URL(opts.customConfigUrl, document.querySelector('link[rel="canonical"]')?.href || location.origin + "/");
+    configScript = document.createElement("script");
+    configScript.src = url.toString();
+    configScript.async = false;
+    configScript.dataset.tdocAiChatConfig = "";
+    configScript.addEventListener("load", loadWidgetLoader, { once: true });
+    configScript.addEventListener("error", () => {
+      console.warn("[ai-chat-widget] не удалось загрузить пользовательскую конфигурацию:", url.toString());
+    }, { once: true });
+    document.head.appendChild(configScript);
   };
 
   const unmount = (): void => {
-    try {
-      api()?.destroy?.();
-    } catch {
-      /* виджет уже удалён вместе со страницей */
-    }
+    try { api()?.destroy?.(); } catch { /* виджет уже удалён */ }
     state.mounted = false;
   };
-
   const mount = (): void => {
     if (!state.ready) return;
-    const a = api();
-    if (a?.mount) {
-      try {
-        a.mount();
-        state.mounted = true;
-      } catch (e) {
-        console.warn("[ai-chat-widget] не удалось смонтировать виджет", e);
-      }
+    try {
+      api()?.mount?.();
+      state.mounted = true;
+    } catch (e) {
+      console.warn("[ai-chat-widget] не удалось смонтировать виджет", e);
     }
   };
 
@@ -90,24 +97,13 @@
       if (!isExcluded()) injectScript();
       return;
     }
-    if (isExcluded()) {
-      unmount();
-      return;
-    }
-    if (!scriptEl) {
-      injectScript();
-      return;
-    }
-    // Quartz мог удалить кнопку и окно чата при переходе: пересоздаём.
+    if (isExcluded()) { unmount(); return; }
+    if (!loaderScript) { injectScript(); return; }
     unmount();
     mount();
   };
-
   document.addEventListener("nav", onNav);
-  // Страницы, открытые без SPA-события nav (на случай, если событие уже прошло до загрузки скрипта).
   if (document.readyState !== "loading") {
-    window.setTimeout(() => {
-      if (first) onNav();
-    }, 0);
+    window.setTimeout(() => { if (first) onNav(); }, 0);
   }
 })();
