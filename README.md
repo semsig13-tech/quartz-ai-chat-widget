@@ -42,6 +42,51 @@ plugins:
 | `excludeSlugs` | `string[]` | `[]` | Страницы без виджета: slug или его начало (`"404"`, `"private/"`). |
 | `config` | `object` | `{}` | Передаётся загрузчику как `window.AiStudioChatWidgetConfig` (например, `locale`, `position`). Допустимые поля определяет Яндекс. |
 
+## Режимы подключения
+
+Плагин поддерживает два режима, переключаемых параметром `mode` в `quartz.config.yaml`.
+
+### Стандартный режим
+
+~~~yaml
+options:
+  mode: default
+  channelId: "aac4u0vk9aqghuhieaii"
+  excludeSlugs: ["404"]
+~~~
+
+Плагин добавляет `channel-id` к URL загрузчика и передаёт объект `config` в `window.AiStudioChatWidgetConfig`.
+
+### Пользовательская конфигурация из отдельного файла
+
+~~~yaml
+options:
+  mode: custom
+  customConfigUrl: "/TDOC/static/ai-chat-widget-config.js"
+  excludeSlugs: ["404"]
+~~~
+
+Файл `static/ai-chat-widget-config.js` содержит только JavaScript-конфигурацию, например:
+
+~~~js
+window.AiStudioChatWidgetConfig = {
+  channelId: "aac4u0vk9aqghuhieaii",
+  locale: "ru",
+  position: "bottom-right",
+  chatTrigger: {
+    animated: false,
+    appearance: { backgroundColor: "#33856e" },
+  },
+  chat: {
+    appearance: { accentColor: "#33856e" },
+  },
+};
+~~~
+
+В режиме `custom` плагин сначала загружает этот файл, затем — `widget-loader.js` без query-параметра. Изменять настройки можно отдельно от исходников плагина. URL задаётся относительно корня сайта; для GitHub Pages укажите путь с префиксом репозитория.
+
+Остальные параметры (`enabled`, `scriptUrl`, `excludeSlugs`) действуют в обоих режимах. Для возврата к стандартному варианту установите `mode: default` и укажите `channelId`.
+
 ## Как это работает
 
 1. При первой загрузке страницы плагин добавляет в `<head>` тег `<script src="…widget-loader.js?channel-id=…" async>`. Загрузчик сам создаёт кнопку чата.
