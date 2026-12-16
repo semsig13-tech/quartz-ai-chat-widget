@@ -16,7 +16,7 @@ const AiChatWidget_default = ((opts) => {
     config: opts?.config ?? {}
   };
   const AiChatWidget = (_props) => null;
-  AiChatWidget.afterDOMLoaded = options.enabled ? `window.__TDOC_AI_CHAT_OPTIONS__ = ${toSafeJson(options)};\\n${ai_chat_widget_inline_default}` : "";
+  AiChatWidget.afterDOMLoaded = options.enabled ? "window.__TDOC_AI_CHAT_OPTIONS__ = " + toSafeJson(options) + ";" + String.fromCharCode(10) + ai_chat_widget_inline_default : "";
   return AiChatWidget;
 });
 export { AiChatWidget_default as AiChatWidget };
