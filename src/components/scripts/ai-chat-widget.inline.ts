@@ -64,7 +64,7 @@
       return;
     }
     if (configScript || loaderScript) return;
-    const url = new URL(opts.customConfigUrl, document.querySelector('link[rel="canonical"]')?.href || location.origin + "/");
+    const url = new URL(opts.customConfigUrl, document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.origin + "/");
     configScript = document.createElement("script");
     configScript.src = url.toString();
     configScript.async = false;
