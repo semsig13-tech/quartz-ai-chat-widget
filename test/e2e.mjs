@@ -17,6 +17,7 @@ const MOCK_LOADER = `
   const src = document.currentScript.src;
   const stats = (window.__mock = window.__mock || { mounts: 0, destroys: 0, channel: null });
   stats.channel = new URL(src).searchParams.get("channel-id");
+  stats.configLocale = window.AiStudioChatWidgetConfig?.locale ?? null;
   let btn = null;
   const api = {
     mount() { if (btn && btn.isConnected) return; btn = document.createElement("button"); btn.id = "mock-trigger"; btn.textContent = "chat"; document.body.appendChild(btn); stats.mounts++; },
@@ -28,6 +29,7 @@ const MOCK_LOADER = `
 `;
 
 const pluginScript = (opts) => AiChatWidget(opts).afterDOMLoaded;
+const MOCK_CONFIG = `window.AiStudioChatWidgetConfig = { locale: "ru" };`;
 const OPTS = { channelId: "TEST_CHANNEL", scriptUrl: "/scripts/widget-loader.js", excludeSlugs: ["404"], config: { locale: "ru" } };
 
 const page = (slug, mode, opts = OPTS, prefix = "") => `<!doctype html><html><head><meta charset="utf-8"><title>${slug}</title></head>
@@ -56,10 +58,11 @@ ${mode === "plugin" ? `<script>${pluginScript(opts)}</script>` : `<script src="/
 const routes = {
   "/micromorph.mjs": ["text/javascript", fs.readFileSync(path.join(here, "micromorph.mjs"))],
   "/scripts/widget-loader.js": ["text/javascript", MOCK_LOADER],
+  "/scripts/ai-chat-widget-config.js": ["text/javascript", MOCK_CONFIG],
 };
-for (const mode of ["plugin", "bare", "off", "nochannel"]) {
+for (const mode of ["plugin", "bare", "off", "nochannel", "custom"]) {
   for (const slug of ["p1", "p2", "404"]) {
-    const opts = mode === "off" ? { ...OPTS, enabled: false } : mode === "nochannel" ? { ...OPTS, channelId: "" } : OPTS;
+    const opts = mode === "off" ? { ...OPTS, enabled: false } : mode === "nochannel" ? { ...OPTS, channelId: "" } : mode === "custom" ? { mode: "custom", customConfigUrl: "/scripts/ai-chat-widget-config.js", scriptUrl: "/scripts/widget-loader.js", excludeSlugs: ["404"] } : OPTS;
     routes[`/${mode}/${slug}.html`] = ["text/html", page(slug, mode === "bare" ? "bare" : "plugin", opts, `/${mode}`)];
   }
 }
@@ -118,6 +121,16 @@ const ctx = await browser.newContext();
   check("первая загрузка на исключённой странице: загрузчик не подключён", (await p.locator("script[data-tdoc-ai-chat]").count()) === 0 && (await triggers(p)) === 0);
   await p.click("#to-p1"); await p.waitForURL("**/p1.html"); await settle(p);
   check("переход с исключённой на обычную: виджет появился", (await triggers(p)) === 1);
+  await p.close();
+}
+// 4. Пользовательский режим: конфигурационный файл загружается до загрузчика, без channel-id в URL.
+{
+  const p = await ctx.newPage(); await p.goto(base + "/custom/p1.html"); await settle(p);
+  check("custom: отдельный конфигурационный файл загружен один раз", (await p.locator("script[data-tdoc-ai-chat-config]").count()) === 1);
+  check("custom: конфигурация применена до загрузчика", (await p.evaluate(() => window.__mock?.configLocale)) === "ru");
+  check("custom: загрузчик не получает channel-id в URL", (await p.evaluate(() => window.__mock?.channel)) === null);
+  await p.click("#to-p2"); await p.waitForURL("**/p2.html"); await settle(p);
+  check("custom: виджет сохраняется после SPA-перехода", (await triggers(p)) === 1);
   await p.close();
 }
 // 3. Отключён или нет channelId.
