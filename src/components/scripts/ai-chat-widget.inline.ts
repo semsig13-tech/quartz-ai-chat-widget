@@ -28,7 +28,7 @@
 
   const currentSlug = (): string => {
     const fromBody = document.body?.dataset?.slug;
-    return fromBody || decodeURIComponent(location.pathname).replace(/^\\/+|\\/+$/g, "");
+    return fromBody || decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, "");
   };
   const isExcluded = (): boolean =>
     opts.excludeSlugs.some((p) => p && (currentSlug() === p || currentSlug().startsWith(p)));
