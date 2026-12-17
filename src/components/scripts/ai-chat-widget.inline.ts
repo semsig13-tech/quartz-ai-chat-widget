@@ -55,7 +55,6 @@
     }
   });
   if (document.body) bodyObserver.observe(document.body, { childList: true });
-  document.addEventListener("prenav", detachExternalBodyNodes);
   const detachExternalBodyNodes = (): void => {
     for (const node of externalBodyNodes) {
       if (node.parentElement === document.body) {
@@ -64,6 +63,7 @@
       }
     }
   };
+  document.addEventListener("prenav", detachExternalBodyNodes);
   const restoreExternalBodyNodes = (): void => {
     for (const node of pendingBodyRestore) {
       if (!node.isConnected) document.body.appendChild(node);
