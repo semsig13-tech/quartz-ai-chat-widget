@@ -104,7 +104,12 @@
     }
     if (isExcluded()) { unmount(); return; }
     if (!loaderScript) { injectScript(); return; }
-    unmount();
+
+    // Quartz SPA replaces body nodes during navigation. The Yandex launcher
+    // can therefore be detached from the DOM even though its loader remains
+    // alive. Ask the existing widget instance to restore its launcher; do not
+    // destroy it first, because destroy() may dispose internal state needed by
+    // mount() and the official embed contract does not document that cycle.
     mount();
   };
   document.addEventListener("nav", onNav);
