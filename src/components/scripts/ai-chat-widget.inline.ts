@@ -136,7 +136,12 @@
       if (!isExcluded()) injectScript();
       return;
     }
-    if (isExcluded()) { unmount(); return; }
+    if (isExcluded()) {
+      // Keep the widget detached on excluded routes without destroying the
+      // Yandex instance; its original DOM is restored on the next allowed page.
+      state.mounted = false;
+      return;
+    }
     if (!loaderScript) { injectScript(); return; }
 
     // Restore the original launcher DOM after Quartz has patched body.
