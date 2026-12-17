@@ -102,10 +102,10 @@ const ctx = await browser.newContext();
 
   await p.click("#to-p2"); await p.waitForURL("**/p2.html"); await settle(p);
   check("после SPA-перехода: одна кнопка", (await triggers(p)) === 1, `mounts=${await p.evaluate(() => window.__mock.mounts)}`);
-  check("после SPA-перехода используется mount без destroy", await p.evaluate(() => window.__mock.mounts >= 2 && window.__mock.destroys === 0));
+  check("после SPA-перехода исходный DOM виджета сохранён без повторного mount/destroy", await p.evaluate(() => window.__mock.mounts === 1 && window.__mock.destroys === 0));
   await p.click("#to-p1"); await p.waitForURL("**/p1.html"); await settle(p);
   check("ещё переход: всё ещё одна кнопка", (await triggers(p)) === 1);
-  check("повторные переходы не уничтожают экземпляр виджета", await p.evaluate(() => window.__mock.destroys === 0));
+  check("повторные переходы сохраняют исходный экземпляр виджета", await p.evaluate(() => window.__mock.mounts === 1 && window.__mock.destroys === 0));
   check("загрузчик не подключался повторно", (await p.locator("script[data-tdoc-ai-chat]").count()) === 1);
 
   await p.click("#to-404"); await p.waitForURL("**/404.html"); await settle(p);
