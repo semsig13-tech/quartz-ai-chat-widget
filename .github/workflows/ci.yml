@@ -18,6 +18,12 @@ jobs:
       - run: npm install
       - run: npm run typecheck
       - run: npm run build
+      - name: Install Chromium for SPA lifecycle tests
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test widget persistence through Quartz SPA navigation
+        run: npm test
       - name: Verify package entry points
         run: |
           test -f dist/index.js
