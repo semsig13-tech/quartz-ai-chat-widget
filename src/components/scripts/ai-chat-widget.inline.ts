@@ -36,6 +36,40 @@
   let loaderScript: HTMLScriptElement | null = null;
   let configScript: HTMLScriptElement | null = null;
 
+  // Quartz's SPA router morphs document.body. Yandex injects its floating
+  // launcher as a body-level node, so micromorph would otherwise remove it on
+  // every route change. Track only nodes added directly to body outside the
+  // Quartz app root, detach them before morphing, and restore them afterwards.
+  const externalBodyNodes = new Set<HTMLElement>();
+  const pendingBodyRestore = new Set<HTMLElement>();
+  const isQuartzOwnedNode = (node: HTMLElement): boolean =>
+    node.id === "quartz-root" || node.tagName.toLowerCase() === "route-announcer" ||
+    node.classList.contains("navigation-progress") || node.tagName === "SCRIPT";
+  const bodyObserver = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const added of record.addedNodes) {
+        if (added instanceof HTMLElement && !isQuartzOwnedNode(added)) {
+          externalBodyNodes.add(added);
+        }
+      }
+    }
+  });
+  if (document.body) bodyObserver.observe(document.body, { childList: true });
+  document.addEventListener("prenav", () => {
+    for (const node of externalBodyNodes) {
+      if (node.parentElement === document.body) {
+        pendingBodyRestore.add(node);
+        node.remove();
+      }
+    }
+  });
+  const restoreExternalBodyNodes = (): void => {
+    for (const node of pendingBodyRestore) {
+      if (!node.isConnected) document.body.appendChild(node);
+    }
+    pendingBodyRestore.clear();
+  };
+
   const loadWidgetLoader = (): void => {
     if (loaderScript) return;
     if (opts.mode === "default") {
@@ -105,12 +139,9 @@
     if (isExcluded()) { unmount(); return; }
     if (!loaderScript) { injectScript(); return; }
 
-    // Quartz SPA replaces body nodes during navigation. The Yandex launcher
-    // can therefore be detached from the DOM even though its loader remains
-    // alive. Ask the existing widget instance to restore its launcher; do not
-    // destroy it first, because destroy() may dispose internal state needed by
-    // mount() and the official embed contract does not document that cycle.
-    mount();
+    // Restore the original launcher DOM after Quartz has patched body.
+    // The loader and its internal iframe/session remain alive across routes.
+    restoreExternalBodyNodes();
   };
   document.addEventListener("nav", onNav);
   // afterDOMLoaded выполняется при первичной загрузке; не полагаемся на nav,
