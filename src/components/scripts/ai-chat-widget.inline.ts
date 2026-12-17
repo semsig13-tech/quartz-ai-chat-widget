@@ -47,7 +47,7 @@
     node.classList.contains("navigation-progress") || node.tagName === "SCRIPT";
   const bodyObserver = new MutationObserver((records) => {
     for (const record of records) {
-      for (const added of record.addedNodes) {
+      for (const added of Array.from(record.addedNodes)) {
         if (added instanceof HTMLElement && !isQuartzOwnedNode(added)) {
           externalBodyNodes.add(added);
         }
