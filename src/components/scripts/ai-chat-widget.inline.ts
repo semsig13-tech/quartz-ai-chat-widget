@@ -55,14 +55,15 @@
     }
   });
   if (document.body) bodyObserver.observe(document.body, { childList: true });
-  document.addEventListener("prenav", () => {
+  document.addEventListener("prenav", detachExternalBodyNodes);
+  const detachExternalBodyNodes = (): void => {
     for (const node of externalBodyNodes) {
       if (node.parentElement === document.body) {
         pendingBodyRestore.add(node);
         node.remove();
       }
     }
-  });
+  };
   const restoreExternalBodyNodes = (): void => {
     for (const node of pendingBodyRestore) {
       if (!node.isConnected) document.body.appendChild(node);
@@ -84,7 +85,10 @@
     loaderScript.addEventListener("load", () => {
       state.ready = true;
       state.mounted = true;
-      if (isExcluded()) unmount();
+      if (isExcluded()) {
+        detachExternalBodyNodes();
+        state.mounted = false;
+      }
     });
     loaderScript.addEventListener("error", () => {
       console.warn("[ai-chat-widget] не удалось загрузить загрузчик Yandex AI Studio");
