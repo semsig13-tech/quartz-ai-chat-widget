@@ -62,11 +62,13 @@ options:
 ~~~yaml
 options:
   mode: custom
-  customConfigUrl: "/TDOC/static/ai-chat-widget-config.js"
+  customConfigUrl: "https://cdn.jsdelivr.net/gh/semsig13-tech/quartz-ai-chat-widget@main/config/ai-chat-widget-config.js"
   excludeSlugs: ["404"]
 ~~~
 
-Файл `static/ai-chat-widget-config.js` содержит только JavaScript-конфигурацию, например:
+Файл конфигурации можно хранить отдельно от репозитория портала. В этом проекте общая конфигурация находится в `config/ai-chat-widget-config.js` и доступна через jsDelivr CDN. В `customConfigUrl` укажите CDN URL (как в примере выше). Чтобы изменить настройки виджета, достаточно обновить этот файл в ветке `main` плагина — пересборка Quartz-портала не требуется. Из-за кеширования CDN обновление может появиться с небольшой задержкой. Для другого портала можно использовать отдельный файл конфигурации или другой URL.
+
+Пример содержимого файла конфигурации:
 
 ~~~js
 window.AiStudioChatWidgetConfig = {
@@ -83,7 +85,7 @@ window.AiStudioChatWidgetConfig = {
 };
 ~~~
 
-В режиме `custom` плагин сначала загружает этот файл, затем — `widget-loader.js` без query-параметра. Изменять настройки можно отдельно от исходников плагина. URL задаётся относительно корня сайта; для GitHub Pages укажите путь с префиксом репозитория.
+В режиме `custom` плагин сначала загружает указанный JavaScript-файл, затем — `widget-loader.js` без query-параметра. `customConfigUrl` может быть как локальным URL портала, так и абсолютным HTTPS-адресом CDN.
 
 Остальные параметры (`enabled`, `scriptUrl`, `excludeSlugs`) действуют в обоих режимах. Для возврата к стандартному варианту установите `mode: default` и укажите `channelId`.
 
